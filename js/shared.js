@@ -56,7 +56,7 @@ function injectGlobalHomeButton() {
 
   const homeBtn = document.createElement("a");
   homeBtn.id = "globalHomeBtn";
-  homeBtn.href = "../index.html";
+  homeBtn.href = "../home.html";
   homeBtn.className = "small-outline-button";
   homeBtn.title = "Back to Dashboard";
   homeBtn.innerHTML = `<span>⌂</span> Home`;

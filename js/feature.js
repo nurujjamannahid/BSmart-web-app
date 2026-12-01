@@ -123,7 +123,7 @@ function renderAllTasksApp(container) {
     <div class="panel" style="padding: 22px;">
       <div class="panel-heading" style="margin-bottom: 15px;">
         <h2>Your Complete Task List (${tasks.length})</h2>
-        <a href="../index.html" class="small-outline-button">+ Add from Dashboard</a>
+        <a href="../home.html" class="small-outline-button">+ Add from Dashboard</a>
       </div>
       <div id="fullTaskList"></div>
     </div>

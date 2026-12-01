@@ -139,7 +139,7 @@ signupForm.addEventListener("submit", async function (e) {
         showMessage("Account created successfully!", true);
 
         // Open BSmart dashboard
-        window.location.href = "index.html";
+        window.location.href = "home.html";
 
     } catch (error) {
         showMessage(getFriendlyError(error));
@@ -168,7 +168,7 @@ loginForm.addEventListener("submit", async function (e) {
         showMessage("Login successful!", true);
 
         // Open BSmart dashboard
-        window.location.href = "index.html";
+        window.location.href = "home.html";
 
     } catch (error) {
         showMessage(getFriendlyError(error));
