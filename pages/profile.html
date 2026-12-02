@@ -109,6 +109,18 @@
       <div class="page-container">
         <div class="panel" style="padding: 25px; max-width: 600px;">
           <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 22px;">
+  <div style="position: relative;">
+    <div class="avatar" id="profilePreviewAvatar" style="width: 68px; height: 68px; font-size: 26px; overflow: hidden; display: flex; align-items: center; justify-content: center;">B</div>
+    <label for="avatarUploadInput" title="Change profile picture" style="position: absolute; bottom: -2px; right: -2px; background: #6366f1; color: #fff; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; cursor: pointer; border: 2px solid #0b1020;">📷</label>
+    <input type="file" id="avatarUploadInput" accept="image/*" hidden>
+  </div>
+
+  <div>
+    <h2 id="profilePreviewName" style="margin: 0; font-size: 19px;">Loading...</h2>
+    <p id="profilePreviewTag" style="margin: 4px 0 2px; color: var(--muted); font-size: 12px;">Personal workspace</p>
+    <small id="profilePreviewEmail" style="color: #8b9bb4; font-size: 11px;"></small>
+  </div>
+</div>
             <div class="avatar" id="profilePreviewAvatar" style="width: 58px; height: 58px; font-size: 24px;">B</div>
             <div>
               <h2 id="profilePreviewName" style="margin: 0; font-size: 19px;">Loading...</h2>
