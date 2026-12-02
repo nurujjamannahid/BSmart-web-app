@@ -8,7 +8,6 @@
 
   <link rel="stylesheet" href="../css/style.css">
   <script src="../js/shared.js" defer></script>
-  <script src="../js/profile.js" defer></script>
 </head>
 <body>
   <div class="app-shell">
@@ -69,20 +68,15 @@
 
       <div class="sidebar-bottom">
         <div class="sidebar-user" style="flex-wrap: wrap; gap: 10px;">
-          <div class="avatar avatar-small">N</div>
+          <div class="avatar avatar-small">B</div>
           <div class="sidebar-user-copy">
-            <strong id="sidebarUserName">BSmart User</strong>
+            <strong id="sidebarUserName">Loading...</strong>
             <span id="sidebarUserEmail">Personal workspace</span>
           </div>
-          <a class="user-more" href="profile.html" aria-label="Open profile">•••</a>
-
           <button
-            class="logout-button"
-            id="logoutButton"
+            class="logout-trigger"
             type="button"
-            title="Logout"
-            aria-label="Logout"
-            style="width: 100%; margin-top: 6px; padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(255, 75, 75, 0.35); background: rgba(255, 75, 75, 0.16); color: #ff6b6b; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;"
+            style="width: 100%; margin-top: 6px; padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(255, 75, 75, 0.35); background: rgba(255, 75, 75, 0.16); color: #ff6b6b; font-weight: 600; cursor: pointer;"
           >↪ Logout</button>
         </div>
       </div>
@@ -100,9 +94,10 @@
         </div>
 
         <div class="topbar-actions">
+          <a class="ghost-button" href="../home.html" style="padding: 8px 14px; font-size: 13px;">⌂ Home</a>
           <button class="icon-button theme-button" id="themeButton" title="Toggle theme">◐</button>
           <a class="topbar-profile" href="profile.html">
-            <span class="avatar">N</span>
+            <span class="avatar">B</span>
             <span class="profile-copy">
               <strong>My Profile</strong>
               <small>Personal account</small>
@@ -112,12 +107,13 @@
       </header>
 
       <div class="page-container">
-        <div class="panel" style="padding: 25px; max-width: 560px;">
+        <div class="panel" style="padding: 25px; max-width: 600px;">
           <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 22px;">
-            <div class="avatar" id="profilePreviewAvatar" style="width: 54px; height: 54px; font-size: 22px;">N</div>
+            <div class="avatar" id="profilePreviewAvatar" style="width: 58px; height: 58px; font-size: 24px;">B</div>
             <div>
-              <h2 id="profilePreviewName" style="margin: 0; font-size: 18px;">BSmart User</h2>
-              <p id="profilePreviewTag" style="margin: 4px 0 0; color: var(--muted); font-size: 11px;">Personal workspace</p>
+              <h2 id="profilePreviewName" style="margin: 0; font-size: 19px;">Loading...</h2>
+              <p id="profilePreviewTag" style="margin: 4px 0 2px; color: var(--muted); font-size: 12px;">Personal workspace</p>
+              <small id="profilePreviewEmail" style="color: #8b9bb4; font-size: 11px;"></small>
             </div>
           </div>
 
@@ -128,9 +124,14 @@
             <label class="form-label" for="userTagInput">Workspace Subtitle / Role</label>
             <input id="userTagInput" class="form-input" type="text" maxlength="40" placeholder="e.g. CSE Student / Web Developer">
 
-            <div style="margin-top: 20px; display: flex; gap: 10px;">
+            <div style="margin-top: 22px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
               <button type="submit" class="primary-button">Save Profile <span>→</span></button>
               <button type="button" id="exportDataBtn" class="ghost-button">Backup Data (JSON)</button>
+              <button
+                type="button"
+                id="logoutButton"
+                style="margin-left: auto; padding: 10px 18px; border-radius: 10px; border: 1px solid rgba(255, 75, 75, 0.45); background: rgba(255, 75, 75, 0.18); color: #ff6b6b; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;"
+              >↪ Logout</button>
             </div>
           </form>
         </div>
