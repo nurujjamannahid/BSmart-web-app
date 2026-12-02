@@ -15,7 +15,7 @@
     <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
     <!-- SIDEBAR -->
-    <aside class="sidebar" id="sidebar">
+    <aside class="sidebar" id="sidebar" style="overflow-y: auto; max-height: 100vh;">
       <a class="brand" href="home.html" aria-label="BSmart home">
         <span class="brand-mark">B</span>
         <span class="brand-name">B<span>Smart</span></span>
@@ -88,8 +88,8 @@
           </a>
         </div>
 
-        <!-- USER PROFILE -->
-        <div class="sidebar-user">
+<!-- USER PROFILE -->
+        <div class="sidebar-user" style="flex-wrap: wrap; gap: 10px;">
           <div class="avatar avatar-small">N</div>
 
           <div class="sidebar-user-copy">
@@ -105,12 +105,12 @@
             type="button"
             title="Logout"
             aria-label="Logout"
-          >↪</button>
+            style="width: 100%; margin-top: 6px; padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(255, 75, 75, 0.35); background: rgba(255, 75, 75, 0.16); color: #ff6b6b; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;"
+          >↪ Logout</button>
         </div>
 
       </div>
     </aside>
-
     <!-- MAIN CONTENT -->
     <main class="main-content">
 
