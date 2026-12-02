@@ -5,6 +5,13 @@ import {
   signOut,
   updateProfile
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import {
+  getFirestore,
+  doc,
+  getDoc,
+  setDoc,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAU1ziME0VK6MmHtb8ULvu9aJTszyIYxTY",
@@ -18,11 +25,11 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+const db = getFirestore(app);
 
 const isSubPage = window.location.pathname.includes("/pages/");
 const loginPageUrl = isSubPage ? "../index.html" : "index.html";
 
-// সব অ্যাভাটার বক্সে ছবি অথবা নামের প্রথম অক্ষর বসানোর ফাংশন
 function renderAvatars(photoDataUrl, initial) {
   const avatars = document.querySelectorAll(".avatar");
   avatars.forEach((av) => {
@@ -35,18 +42,47 @@ function renderAvatars(photoDataUrl, initial) {
   });
 }
 
-onAuthStateChanged(auth, (user) => {
+function showToast(msg) {
+  const toast = document.getElementById("toast");
+  if (toast) {
+    toast.textContent = msg;
+    toast.classList.add("show");
+    setTimeout(() => toast.classList.remove("show"), 3000);
+  }
+}
+
+onAuthStateChanged(auth, async (user) => {
   if (!user) {
     window.location.href = loginPageUrl;
     return;
   }
 
-  const savedRole = localStorage.getItem("bsmart_user_role_" + user.uid) || "Personal workspace";
-  const savedPhoto = localStorage.getItem("bsmart_user_photo_" + user.uid);
-  const displayName = user.displayName || localStorage.getItem("bsmart_user_name_" + user.uid) || user.email.split("@")[0];
+  const userDocRef = doc(db, "users", user.uid);
+  let userData = {};
+
+  try {
+    const docSnap = await getDoc(userDocRef);
+    if (docSnap.exists()) {
+      userData = docSnap.data();
+    } else {
+      userData = {
+        displayName: user.displayName || user.email.split("@")[0],
+        email: user.email,
+        role: "Personal workspace",
+        photoBase64: "",
+        updatedAt: serverTimestamp()
+      };
+      await setDoc(userDocRef, userData);
+    }
+  } catch (err) {
+    console.error("Firestore read error:", err);
+  }
+
+  const displayName = userData.displayName || user.displayName || user.email.split("@")[0];
+  const savedRole = userData.role || "Personal workspace";
+  let savedPhoto = userData.photoBase64 || "";
   const initial = displayName.charAt(0).toUpperCase();
 
-  // ১. সাইডবার ও টপবারের তথ্য আপডেট
   const userNameEl = document.getElementById("sidebarUserName");
   const userEmailEl = document.getElementById("sidebarUserEmail");
   const topbarNameEl = document.querySelector(".topbar-profile strong");
@@ -58,7 +94,6 @@ onAuthStateChanged(auth, (user) => {
   if (topbarSubEl) topbarSubEl.textContent = savedRole;
   renderAvatars(savedPhoto, initial);
 
-  // ২. My Profile পেজের তথ্য পূরণ
   const previewName = document.getElementById("profilePreviewName");
   const previewTag = document.getElementById("profilePreviewTag");
   const previewEmail = document.getElementById("profilePreviewEmail");
@@ -71,18 +106,18 @@ onAuthStateChanged(auth, (user) => {
   if (nameInput) nameInput.value = displayName;
   if (tagInput) tagInput.value = savedRole;
 
-  // ৩. প্রোফাইল ছবি আপলোড ও কম্প্রেস করে সেভ করা
   const avatarInput = document.getElementById("avatarUploadInput");
   if (avatarInput) {
     avatarInput.addEventListener("change", (e) => {
       const file = e.target.files[0];
       if (!file) return;
 
+      showToast("Uploading picture to Firebase...");
+
       const reader = new FileReader();
       reader.onload = (event) => {
         const img = new Image();
-        img.onload = () => {
-          // ছবিটি 200x200 পিক্সেলে রিসাইজ করা যাতে দ্রুত লোড হয়
+        img.onload = async () => {
           const canvas = document.createElement("canvas");
           const size = 200;
           canvas.width = size;
@@ -94,15 +129,20 @@ onAuthStateChanged(auth, (user) => {
           const sy = (img.height - minSide) / 2;
           ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
 
-          const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.85);
-          localStorage.setItem("bsmart_user_photo_" + user.uid, compressedDataUrl);
-          renderAvatars(compressedDataUrl, initial);
+          const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.8);
 
-          const toast = document.getElementById("toast");
-          if (toast) {
-            toast.textContent = "Profile picture updated!";
-            toast.classList.add("show");
-            setTimeout(() => toast.classList.remove("show"), 3000);
+          try {
+            await setDoc(
+              userDocRef,
+              { photoBase64: compressedDataUrl, updatedAt: serverTimestamp() },
+              { merge: true }
+            );
+            savedPhoto = compressedDataUrl;
+            renderAvatars(compressedDataUrl, initial);
+            showToast("Profile picture saved to Firebase!");
+          } catch (err) {
+            console.error("Photo save error:", err);
+            alert("Failed to save picture to Firebase.");
           }
         };
         img.src = event.target.result;
@@ -111,7 +151,6 @@ onAuthStateChanged(auth, (user) => {
     });
   }
 
-  // ৪. Save Profile বাটনে ক্লিক করলে নাম ও রোল সেভ করা
   const profileForm = document.getElementById("profileForm");
   if (profileForm) {
     profileForm.addEventListener("submit", async (e) => {
@@ -119,36 +158,35 @@ onAuthStateChanged(auth, (user) => {
       const newName = nameInput.value.trim();
       const newRole = tagInput.value.trim() || "Personal workspace";
       if (!newName) return;
-
-      try {
+try {
         await updateProfile(user, { displayName: newName });
-        localStorage.setItem("bsmart_user_name_" + user.uid, newName);
-        localStorage.setItem("bsmart_user_role_" + user.uid, newRole);
+        await setDoc(
+          userDocRef,
+          {
+            displayName: newName,
+            role: newRole,
+            email: user.email,
+            updatedAt: serverTimestamp()
+          },
+          { merge: true }
+        );
 
         if (previewName) previewName.textContent = newName;
         if (previewTag) previewTag.textContent = newRole;
         if (userNameEl) userNameEl.textContent = newName;
         if (topbarNameEl) topbarNameEl.textContent = newName;
         if (topbarSubEl) topbarSubEl.textContent = newRole;
+        renderAvatars(savedPhoto, newName.charAt(0).toUpperCase());
 
-        const currentPhoto = localStorage.getItem("bsmart_user_photo_" + user.uid);
-        renderAvatars(currentPhoto, newName.charAt(0).toUpperCase());
-
-        const toast = document.getElementById("toast");
-        if (toast) {
-          toast.textContent = "Profile updated successfully!";
-          toast.classList.add("show");
-          setTimeout(() => toast.classList.remove("show"), 3000);
-        }
+        showToast("All changes saved to Firebase!");
       } catch (err) {
-        console.error(err);
-        alert("Failed to update profile.");
+        console.error("Profile save error:", err);
+        alert("Failed to save profile to Firebase.");
       }
     });
   }
 });
 
-// ৫. Logout বাটন হ্যান্ডলার
 document.addEventListener("click", async (e) => {
   const logoutBtn = e.target.closest("#logoutButton, .logout-trigger");
   if (logoutBtn) {
