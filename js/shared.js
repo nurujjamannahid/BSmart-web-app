@@ -104,3 +104,23 @@ function initSharedLayout() {
 }
 
 document.addEventListener("DOMContentLoaded", initSharedLayout);
+document.addEventListener("DOMContentLoaded", () => {
+  const logoutBtn = document.getElementById("logoutBtn");
+  
+  if (logoutBtn) {
+    logoutBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      
+      // ইউজারের লগইন সেশন মুছে ফেলা
+      localStorage.removeItem("bsmart_user"); // আপনার login.js-এ যে নামে সেভ আছে সেটি দিন, অথবা নিচের লাইনটি ব্যবহার করুন:
+      // localStorage.clear(); 
+
+      // পেজ অনুযায়ী লগইন পেজে (index.html) রিডাইরেক্ট করা
+      if (window.location.pathname.includes("/pages/")) {
+        window.location.href = "../index.html";
+      } else {
+        window.location.href = "index.html";
+      }
+    });
+  }
+});
