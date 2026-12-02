@@ -8,14 +8,13 @@
 
   <link rel="stylesheet" href="../css/style.css">
   <script src="../js/shared.js" defer></script>
-  <script src="../js/feature.js" defer></script>
 </head>
 <body>
   <div class="app-shell">
     <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
     <!-- SIDEBAR -->
-    <aside class="sidebar" id="sidebar">
+    <aside class="sidebar" id="sidebar" style="overflow-y: auto; max-height: 100vh;">
       <a class="brand" href="../home.html">
         <span class="brand-mark">B</span>
         <span class="brand-name">B<span>Smart</span></span>
@@ -68,13 +67,17 @@
       </nav>
 
       <div class="sidebar-bottom">
-        <div class="sidebar-user">
-          <div class="avatar avatar-small">N</div>
+        <div class="sidebar-user" style="flex-wrap: wrap; gap: 10px;">
+          <div class="avatar avatar-small">B</div>
           <div class="sidebar-user-copy">
-            <strong>BSmart User</strong>
-            <span>Personal workspace</span>
+            <strong id="sidebarUserName">Loading...</strong>
+            <span id="sidebarUserEmail">Personal workspace</span>
           </div>
-          <a class="user-more" href="profile.html">•••</a>
+          <button
+            class="logout-trigger"
+            type="button"
+            style="width: 100%; margin-top: 6px; padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(255, 75, 75, 0.35); background: rgba(255, 75, 75, 0.16); color: #ff6b6b; font-weight: 600; cursor: pointer;"
+          >↪ Logout</button>
         </div>
       </div>
     </aside>
@@ -93,7 +96,7 @@
         <div class="topbar-actions">
           <button class="icon-button theme-button" id="themeButton" title="Toggle theme">◐</button>
           <a class="topbar-profile" href="profile.html">
-            <span class="avatar">N</span>
+            <span class="avatar">B</span>
             <span class="profile-copy">
               <strong>My Profile</strong>
               <small>Personal account</small>
@@ -115,5 +118,7 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="../js/dashboard-auth.js"></script>
+  <script type="module" src="../js/feature.js"></script>
 </body>
 </html>

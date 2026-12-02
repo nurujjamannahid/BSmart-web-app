@@ -1,6 +1,50 @@
-const NOTES_KEY = "bsmart_notes_v1";
-const GOALS_KEY = "bsmart_goals_v1";
-const TASKS_KEY = "bsmart_dashboard_tasks_v1";
+import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import {
+  getFirestore,
+  doc,
+  getDoc,
+  setDoc,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAU1ziME0VK6MmHtb8ULvu9aJTszyIYxTY",
+  authDomain: "bsmart-415e8.firebaseapp.com",
+  projectId: "bsmart-415e8",
+  storageBucket: "bsmart-415e8.firebasestorage.app",
+  messagingSenderId: "823194416440",
+  appId: "1:823194416440:web:c0803c9a5a0d95196bbdcd",
+  measurementId: "G-T0DRF6JF6N"
+};
+
+const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let currentUserDocRef = null;
+let cloudData = {
+  notes: [],
+  goals: [],
+  tasks: []
+};
+
+async function syncFieldToCloud(fieldName, value) {
+  if (!currentUserDocRef) return;
+  try {
+    await setDoc(
+      currentUserDocRef,
+      {
+        [fieldName]: value,
+        updatedAt: serverTimestamp()
+      },
+      { merge: true }
+    );
+  } catch (err) {
+    console.error(`Failed to sync ${fieldName}:`, err);
+    showSharedToast("Failed to sync with Firebase.");
+  }
+}
 
 document.addEventListener("DOMContentLoaded", () => {
   const params = new URLSearchParams(window.location.search);
@@ -17,32 +61,51 @@ document.addEventListener("DOMContentLoaded", () => {
   const titleEl = document.getElementById("featureTitle");
   const eyebrowEl = document.getElementById("featureEyebrow");
 
-  if (tool === "notes") {
-    eyebrowEl.textContent = "CAPTURE YOUR IDEAS";
-    titleEl.textContent = "My Notes";
-    renderNotesApp(container);
-  } else if (tool === "tasks") {
-    eyebrowEl.textContent = "STAY PRODUCTIVE";
-    titleEl.textContent = "All Tasks";
-    renderAllTasksApp(container);
-  } else if (tool === "goals") {
-    eyebrowEl.textContent = "PERSONAL GROWTH";
-    titleEl.textContent = "My Goals";
-    renderGoalsApp(container);
-  } else if (tool === "ai") {
-    eyebrowEl.textContent = "SMART COMPANION";
-    titleEl.textContent = "AI Assistant";
-    renderAiPlaceholder(container);
-  } else {
-    eyebrowEl.textContent = "WORKSPACE";
-    titleEl.textContent = "All Tools";
-    renderAllToolsHub(container);
-  }
+  container.innerHTML = `<p style="color: var(--muted); font-size: 13px;">Loading your cloud workspace...</p>`;
+
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) return;
+
+    currentUserDocRef = doc(db, "users", user.uid);
+    try {
+      const snap = await getDoc(currentUserDocRef);
+      if (snap.exists()) {
+        const data = snap.data();
+        cloudData.notes = Array.isArray(data.notes) ? data.notes : [];
+        cloudData.goals = Array.isArray(data.goals) ? data.goals : [];
+        cloudData.tasks = Array.isArray(data.tasks) ? data.tasks : [];
+      }
+    } catch (err) {
+      console.error("Error loading workspace data:", err);
+    }
+
+    if (tool === "notes") {
+      eyebrowEl.textContent = "CAPTURE YOUR IDEAS";
+      titleEl.textContent = "My Notes";
+      renderNotesApp(container);
+    } else if (tool === "tasks") {
+      eyebrowEl.textContent = "STAY PRODUCTIVE";
+      titleEl.textContent = "All Tasks";
+      renderAllTasksApp(container);
+    } else if (tool === "goals") {
+      eyebrowEl.textContent = "PERSONAL GROWTH";
+      titleEl.textContent = "My Goals";
+      renderGoalsApp(container);
+    } else if (tool === "ai") {
+      eyebrowEl.textContent = "SMART COMPANION";
+      titleEl.textContent = "AI Assistant";
+      renderAiPlaceholder(container);
+    } else {
+      eyebrowEl.textContent = "WORKSPACE";
+      titleEl.textContent = "All Tools";
+      renderAllToolsHub(container);
+    }
+  });
 });
 
 // ================= 1. MY NOTES FEATURE =================
 function renderNotesApp(container) {
-  let notes = readStorage(NOTES_KEY, []);
+  let notes = cloudData.notes;
 
   container.innerHTML = `
     <div class="panel" style="padding: 22px; margin-bottom: 20px;">
@@ -84,19 +147,23 @@ function renderNotesApp(container) {
     `).join("");
 
     grid.querySelectorAll(".task-delete").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
         notes = notes.filter((n) => n.id !== btn.dataset.id);
-        writeStorage(NOTES_KEY, notes);
+        cloudData.notes = notes;
         renderList();
-        showSharedToast("Note deleted.");
+        await syncFieldToCloud("notes", notes);
+        showSharedToast("Note deleted from cloud.");
       });
     });
   };
 
-  document.getElementById("saveNoteBtn").addEventListener("click", () => {
+  document.getElementById("saveNoteBtn").addEventListener("click", async () => {
     const title = document.getElementById("noteTitle").value.trim();
     const body = document.getElementById("noteBody").value.trim();
     if (!title && !body) return showSharedToast("Please write something first.");
+
+    const saveBtn = document.getElementById("saveNoteBtn");
+    saveBtn.disabled = true;
 
     notes.unshift({
       id: Date.now().toString(),
@@ -105,11 +172,13 @@ function renderNotesApp(container) {
       date: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
     });
 
-    writeStorage(NOTES_KEY, notes);
+    cloudData.notes = notes;
     document.getElementById("noteTitle").value = "";
     document.getElementById("noteBody").value = "";
     renderList();
-    showSharedToast("Note saved!");
+    await syncFieldToCloud("notes", notes);
+    saveBtn.disabled = false;
+    showSharedToast("Note saved to Firebase!");
   });
 
   renderList();
@@ -117,7 +186,7 @@ function renderNotesApp(container) {
 
 // ================= 2. ALL TASKS FEATURE =================
 function renderAllTasksApp(container) {
-  let tasks = readStorage(TASKS_KEY, []);
+  let tasks = cloudData.tasks;
 
   container.innerHTML = `
     <div class="panel" style="padding: 22px;">
@@ -149,18 +218,19 @@ function renderAllTasksApp(container) {
   `).join("");
 
   listEl.querySelectorAll(".task-check").forEach((box) => {
-    box.addEventListener("change", () => {
+    box.addEventListener("change", async () => {
       tasks = tasks.map((t) => t.id === box.dataset.id ? { ...t, completed: !t.completed } : t);
-      writeStorage(TASKS_KEY, tasks);
+      cloudData.tasks = tasks;
       renderAllTasksApp(container);
-      showSharedToast("Task updated.");
+      await syncFieldToCloud("tasks", tasks);
+      showSharedToast("Task updated in cloud.");
     });
   });
 }
 
 // ================= 3. MY GOALS FEATURE =================
 function renderGoalsApp(container) {
-  let goals = readStorage(GOALS_KEY, []);
+  let goals = cloudData.goals;
 
   container.innerHTML = `
     <div class="panel" style="padding: 22px; margin-bottom: 20px;">
@@ -196,30 +266,33 @@ function renderGoalsApp(container) {
     `).join("");
 
     list.querySelectorAll(".inc-goal").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
         goals = goals.map((g) => g.id === btn.dataset.id ? { ...g, progress: Math.min(100, g.progress + 10) } : g);
-        writeStorage(GOALS_KEY, goals);
+        cloudData.goals = goals;
         renderGoals();
+        await syncFieldToCloud("goals", goals);
       });
     });
 
     list.querySelectorAll(".task-delete").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
         goals = goals.filter((g) => g.id !== btn.dataset.id);
-        writeStorage(GOALS_KEY, goals);
+        cloudData.goals = goals;
         renderGoals();
+        await syncFieldToCloud("goals", goals);
       });
     });
   };
 
-  document.getElementById("addGoalBtn").addEventListener("click", () => {
+  document.getElementById("addGoalBtn").addEventListener("click", async () => {
     const val = document.getElementById("goalInput").value.trim();
     if (!val) return;
     goals.unshift({ id: Date.now().toString(), title: val, progress: 0 });
-    writeStorage(GOALS_KEY, goals);
+    cloudData.goals = goals;
     document.getElementById("goalInput").value = "";
     renderGoals();
-    showSharedToast("Goal added!");
+    await syncFieldToCloud("goals", goals);
+    showSharedToast("Goal saved to Firebase!");
   });
 
   renderGoals();
@@ -267,7 +340,7 @@ function renderAllToolsHub(container) {
 
 // Security helper to prevent XSS in user inputs
 function escapeHTML(str) {
-  return str.replace(/[&<>"']/g, (m) => ({
+  return String(str).replace(/[&<>"']/g, (m) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[m]));
 }
