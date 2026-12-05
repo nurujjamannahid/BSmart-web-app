@@ -1,4 +1,35 @@
 
+import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+
+import { getAuth } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+import {
+  getFirestore,
+  doc,
+  getDoc,
+  setDoc,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAU1ziME0VK6MmHtb8ULvu9aJTszyIYxTY",
+  authDomain: "bsmart-415e8.firebaseapp.com",
+  projectId: "bsmart-415e8",
+  storageBucket: "bsmart-415e8.firebasestorage.app",
+  messagingSenderId: "823194416440",
+  appId: "1:823194416440:web:c0803c9a5a0d95196bbdcd",
+  measurementId: "G-T0DRF6JF6N"
+};
+
+const firebaseApp = getApps().length
+  ? getApp()
+  : initializeApp(firebaseConfig);
+
+const auth = getAuth(firebaseApp);
+const db = getFirestore(firebaseApp);
+
+let currentUserDocRef = null;
+
 const TASKS_KEY = "bsmart_dashboard_tasks_v1";
 const STUDY_KEY = "bsmart_dashboard_study_v1";
 const THEME_KEY = "bsmart_dashboard_theme_v1";
@@ -258,15 +289,78 @@ function renderTasks() {
   });
 }
 
-// SAVE TASKS
+
+async function loadTasksFromFirebase(user) {
+  currentUserDocRef = doc(db, "users", user.uid);
+
+  try {
+    const snapshot = await getDoc(currentUserDocRef);
+
+    if (snapshot.exists()) {
+      const data = snapshot.data();
+
+      if (Array.isArray(data.tasks)) {
+        tasks = data.tasks;
+      } else if (tasks.length > 0) {
+        // Migrate existing local tasks to Firebase
+        await setDoc(
+          currentUserDocRef,
+          {
+            tasks: tasks,
+            updatedAt: serverTimestamp()
+          },
+          { merge: true }
+        );
+      }
+    } else if (tasks.length > 0) {
+      // Create cloud data using existing local tasks
+      await setDoc(
+        currentUserDocRef,
+        {
+          tasks: tasks,
+          updatedAt: serverTimestamp()
+        },
+        { merge: true }
+      );
+    }
+
+    writeStorage(TASKS_KEY, tasks);
+
+  } catch (error) {
+    console.error("Firebase task loading error:", error);
+    showToast("Could not load cloud tasks. Using local data.");
+  }
+}
 
 function saveTasks() {
+  // Save local backup
   writeStorage(TASKS_KEY, tasks);
 
+  // Update dashboard immediately
   renderTasks();
   updateStats();
   updateNotifications();
+
+  // Save to Firebase
+  if (currentUserDocRef) {
+    setDoc(
+      currentUserDocRef,
+      {
+        tasks: tasks,
+        updatedAt: serverTimestamp()
+      },
+      { merge: true }
+    )
+      .then(() => {
+        console.log("Tasks synced with Firebase.");
+      })
+      .catch((error) => {
+        console.error("Task sync error:", error);
+        showToast("Firebase sync failed. Local backup saved.");
+      });
+  }
 }
+
 
 // ADD TASK
 
@@ -880,7 +974,11 @@ function initDashboard() {
 
 // RUN AFTER HTML LOADS
 
-document.addEventListener(
-  "DOMContentLoaded",
-  initDashboard
-);
+
+onAuthStateChanged(auth, async (user) => {
+  if (!user) return;
+
+  await loadTasksFromFirebase(user);
+
+  initDashboard();
+});

@@ -1,4 +1,8 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import {
+  initializeApp,
+  getApps,
+  getApp
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import {
   getAuth,
   onAuthStateChanged,
@@ -23,7 +27,9 @@ const firebaseConfig = {
   measurementId: "G-T0DRF6JF6N"
 };
 
-const app = initializeApp(firebaseConfig);
+const app = getApps().length
+  ? getApp()
+  : initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
